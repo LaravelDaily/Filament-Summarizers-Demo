@@ -22,6 +22,10 @@ class TicketsTable
     {
         return $table
             ->columns([
+                TextColumn::make('id')
+                    ->label('Ticket ID')
+                    ->sortable()
+                    ->searchable(),
                 TextColumn::make('priority')
                     ->badge()
                     ->sortable()
@@ -35,16 +39,16 @@ class TicketsTable
                         Count::make()->label('Tickets'),
                         Count::make()
                             ->label('Urgent')
-                            ->query(fn (Builder $query) => $query->where('priority', TicketPriority::Urgent)),
+                            ->query(fn (QueryBuilder $query) => $query->where('priority', TicketPriority::Urgent)),
                         Count::make()
                             ->label('High')
-                            ->query(fn (Builder $query) => $query->where('priority', TicketPriority::High)),
+                            ->query(fn (QueryBuilder $query) => $query->where('priority', TicketPriority::High)),
                         Count::make()
                             ->label('Normal')
-                            ->query(fn (Builder $query) => $query->where('priority', TicketPriority::Normal)),
+                            ->query(fn (QueryBuilder $query) => $query->where('priority', TicketPriority::Normal)),
                         Count::make()
                             ->label('Low')
-                            ->query(fn (Builder $query) => $query->where('priority', TicketPriority::Low)),
+                            ->query(fn (QueryBuilder $query) => $query->where('priority', TicketPriority::Low)),
                     ]),
                 TextColumn::make('status')
                     ->badge()

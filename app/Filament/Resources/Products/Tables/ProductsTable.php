@@ -26,10 +26,7 @@ class ProductsTable
             ->columns([
                 TextColumn::make('name')
                     ->searchable()
-                    ->sortable()
-                    ->summarize([
-                        Count::make()->label('Products Listed'),
-                    ]),
+                    ->sortable(),
                 TextColumn::make('vendor.display_name')
                     ->searchable()
                     ->sortable()

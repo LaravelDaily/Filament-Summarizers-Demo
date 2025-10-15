@@ -8,6 +8,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\Summarizers\Count;
+use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
@@ -22,7 +23,21 @@ class VendorsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(function (Builder $query) {
+                $query
+                    ->withSum([
+                        'orders as sales_last_30_days' => fn (Builder $query) => $query
+                            ->where('created_at', '>=', now()->subDays(30)),
+                    ], 'total_cents')
+                    ->with([
+                        'payouts' => fn ($query) => $query->latest()->limit(1)
+                    ]);
+            })
             ->columns([
+                TextColumn::make('id')
+                    ->label('Vendor ID')
+                    ->sortable()
+                    ->searchable(),
                 TextColumn::make('display_name')
                     ->searchable()
                     ->sortable()
@@ -55,33 +70,16 @@ class VendorsTable
                     ->sortable(),
                 TextColumn::make('sales_last_30_days')
                     ->label('Sales Last 30d')
-                    ->state(function ($record) {
-                        $sales = $record->orders()
-                            ->where('created_at', '>=', now()->subDays(30))
-                            ->sum('total_cents');
-
-                        return Money::format($sales);
-                    })
+                    ->formatStateUsing(fn ($state) => Money::format($state ?? 0))
                     ->summarize([
-                        Summarizer::make()
+                        Sum::make()
                             ->label('Sales Last 30d (Total)')
-                            ->using(function (QueryBuilder $query): string {
-                                $vendorIds = (clone $query)->pluck('id');
-                                $totalSales = \App\Models\Order::whereIn('vendor_id', $vendorIds)
-                                    ->where('created_at', '>=', now()->subDays(30))
-                                    ->sum('total_cents');
-
-                                return Money::format($totalSales);
-                            }),
+                            ->formatStateUsing(fn ($state) => Money::format($state ?? 0)),
                     ]),
                 TextColumn::make('last_payout_status')
                     ->label('Last Payout Status')
                     ->badge()
-                    ->state(function ($record) {
-                        $lastPayout = $record->payouts()->latest()->first();
-
-                        return $lastPayout?->status?->value ?? 'N/A';
-                    }),
+                    ->state(fn ($record) => $record->payouts->first()?->status?->value ?? 'N/A'),
                 TextColumn::make('user.name')
                     ->searchable()
                     ->toggleable()
